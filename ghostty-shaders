@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Keyboard picker for Ghostty shaders."""
+
+import argparse
+import curses
+import os
+from pathlib import Path
+import sys
+import time
+
+from preview import Preview
+from shader_library import Library, SPEED, SPEEDS, ghostty_config
+
+
+class Picker:
+    def __init__(self, screen, library):
+        self.screen = screen
+        self.lib = library
+        self.stack = library.active_stack()
+        self.speeds = dict(self.stack)
+        self.adjustable = {k for k in library.shaders if SPEED.search(library.source(k))}
+        self.tab = "Stack" if self.stack else "Library"
+        self.row = 0
+        self.offset = 0
+        self.message = ""
+        self.live = False
+        self.due = None
+        self.preview = Preview()
+        self.accent = curses.A_BOLD
+        if curses.has_colors():
+            curses.start_color()
+            try:
+                curses.use_default_colors()
+                curses.init_pair(1, curses.COLOR_CYAN, -1)
+                self.accent |= curses.color_pair(1)
+            except curses.error:
+                pass
+
+    def keys(self):
+        if self.tab == "Library":
+            return list(self.lib.shaders)
+        return [key for key, _ in self.stack]
+
+    def selected(self):
+        keys = self.keys()
+        return keys[self.row] if keys else None
+
+    def target(self):
+        if self.tab == "Stack":
+            return self.stack.copy()
+        key = self.selected()
+        return [(key, self.speeds.get(key, 1.0))]
+
+    def text(self, y, x, value, attr=0):
+        height, width = self.screen.getmaxyx()
+        if 0 <= y < height and width - x > 1:
+            try:
+                self.screen.addnstr(y, x, value, width - x - 1, attr)
+            except curses.error:
+                pass
+
+    def draw(self):
+        scr = self.screen
+        scr.erase()
+        h, _ = scr.getmaxyx()
+        self.text(0, 1, "Ghostty shaders", self.accent)
+        self.text(2, 1, f"{self.tab}   ·   {len(self.stack)} in stack   ·   preview "
+                        + ("on" if self.live else "off"))
+        keys = self.keys()
+        visible = max(1, h - 11)
+        self.offset = max(0, min(self.offset, self.row))
+        self.offset = max(self.offset, self.row - visible + 1)
+        for i in range(self.offset, min(len(keys), self.offset + visible)):
+            key = keys[i]
+            stacked = key in dict(self.stack)
+            mark = ("+" if stacked else " ") if self.tab == "Library" else str(i + 1)
+            speed = self.speeds.get(key, 1.0)
+            rate = f"{speed:g}×" if key in self.adjustable else "fixed speed"
+            self.text(4 + i - self.offset, 2,
+                      f" {mark:>2}   {self.lib.title(key)}    {rate} ",
+                      curses.A_REVERSE if i == self.row else 0)
+        if not keys:
+            self.text(4, 2, "Stack is empty. Press Tab and add a shader with Space.")
+        self.text(h - 6, 1, "↑↓ select   ←→ speed   Tab library/stack   Space add/remove")
+        self.text(h - 5, 1, "[ ] reorder stack   Enter live preview   i import .glsl")
+        self.text(h - 4, 1, "a apply   s save preset   l load preset   o off   q quit")
+        self.text(h - 2, 1, self.message, self.accent)
+        scr.refresh()
+
+    def prompt(self, label):
+        scr = self.screen
+        h, w = scr.getmaxyx()
+        scr.move(h - 2, 0)
+        scr.clrtoeol()
+        self.text(h - 2, 0, label)
+        scr.timeout(-1)
+        chars = []
+        try:
+            curses.curs_set(1)
+            while True:
+                x = min(len(label), max(0, w - 2))
+                scr.move(h - 2, x)
+                scr.clrtoeol()
+                self.text(h - 2, x, "".join(chars)[-max(1, w - x - 2):])
+                scr.refresh()
+                key = scr.get_wch()
+                if key in ("\n", "\r", curses.KEY_ENTER):
+                    return "".join(chars).strip()
+                if key in ("\x1b", curses.KEY_RESIZE):
+                    return ""
+                if key in (curses.KEY_BACKSPACE, "\x7f", "\b"):
+                    if chars:
+                        chars.pop()
+                elif isinstance(key, str) and key.isprintable():
+                    chars.append(key)
+        finally:
+            curses.curs_set(0)
+            scr.timeout(100)
+
+    def choose_preset(self):
+        names = self.lib.preset_names()
+        if not names:
+            self.message = "No saved presets yet. Press s to save one."
+            return
+        index = 0
+        while True:
+            self.screen.erase()
+            h, _ = self.screen.getmaxyx()
+            self.text(0, 1, "Load preset", self.accent)
+            count = max(1, h - 5)
+            start = max(0, index - count + 1)
+            for i in range(start, min(len(names), start + count)):
+                self.text(2 + i - start, 2, names[i], curses.A_REVERSE if i == index else 0)
+            self.text(h - 2, 1, "↑↓ select   Enter load   Esc cancel")
+            self.screen.refresh()
+            key = self.screen.getch()
+            if key in (27, ord("q")):
+                return
+            if key in (10, 13, curses.KEY_ENTER):
+                self.stack = self.lib.load(names[index])
+                self.speeds.update(self.stack)
+                self.tab, self.row = "Stack", 0
+                self.message = f"Loaded {names[index]}. Press a to apply."
+                return
+            if key in (curses.KEY_DOWN, curses.KEY_UP):
+                index = (index + (1 if key == curses.KEY_DOWN else -1)) % len(names)
+
+    def handle(self, code):
+        key = self.selected()
+        if code in (curses.KEY_UP, curses.KEY_DOWN) and self.keys():
+            self.row = (self.row + (1 if code == curses.KEY_DOWN else -1)) % len(self.keys())
+        elif code == 9:
+            self.tab = "Stack" if self.tab == "Library" else "Library"
+            self.row = 0
+        elif code == ord(" ") and key:
+            if key in dict(self.stack):
+                self.stack = [(k, s) for k, s in self.stack if k != key]
+                self.row = min(self.row, max(0, len(self.keys()) - 1))
+                self.message = "Removed from stack."
+            else:
+                self.stack.append((key, self.speeds.get(key, 1.0)))
+                self.message = "Added. Press Tab to preview or apply the whole stack."
+        elif code in (curses.KEY_LEFT, curses.KEY_RIGHT) and key:
+            if key not in self.adjustable:
+                self.message = "This shader has no speed control."
+                return
+            pos = SPEEDS.index(self.speeds.get(key, 1.0))
+            pos += 1 if code == curses.KEY_RIGHT else -1
+            speed = SPEEDS[max(0, min(len(SPEEDS) - 1, pos))]
+            self.speeds[key] = speed
+            self.stack = [(k, speed if k == key else s) for k, s in self.stack]
+        elif code in (ord("["), ord("]")) and key and self.tab == "Stack":
+            new = max(0, min(len(self.stack) - 1, self.row + (1 if code == ord("]") else -1)))
+            self.stack.insert(new, self.stack.pop(self.row))
+            self.row = new
+        elif code in (10, 13, curses.KEY_ENTER):
+            if self.live:
+                self.preview.close()
+                self.preview = Preview()
+            self.live = not self.live
+            self.message = "Preview follows selection. Place the windows side by side." if self.live else ""
+        elif code == ord("i"):
+            path = self.prompt("Import .glsl path: ")
+            if path:
+                key = self.lib.add(path)
+                if SPEED.search(self.lib.source(key)):
+                    self.adjustable.add(key)
+                self.tab = "Library"
+                self.row = self.keys().index(key)
+                self.message = f"Imported {self.lib.title(key)}."
+        elif code == ord("s"):
+            name = self.prompt("Preset name: ")
+            if name:
+                if name in self.lib.preset_names() and self.prompt("Replace preset? Type yes: ") != "yes":
+                    return
+                self.lib.save(name, self.target())
+                self.message = f"Saved {name}."
+        elif code == ord("l"):
+            self.choose_preset()
+        elif code in (ord("a"), ord("o")):
+            target = [] if code == ord("o") else self.target()
+            self.lib.apply(target)
+            self.message = ("Applied. " if target else "Effects off. ") + "Reload Ghostty with ⌘⇧,."
+        else:
+            return
+        if self.live:
+            self.due = time.monotonic() + 0.12
+
+    def run(self):
+        self.screen.keypad(True)
+        self.screen.timeout(100)
+        curses.curs_set(0)
+        try:
+            while True:
+                self.draw()
+                key = self.screen.getch()
+                if key in (ord("q"), 27):
+                    return
+                try:
+                    if key != -1:
+                        self.handle(key)
+                    if self.live and self.due is not None and time.monotonic() >= self.due:
+                        self.due = None
+                        self.preview.show(self.lib, self.target())
+                except (ValueError, OSError) as exc:
+                    if self.live and self.due is None and key == -1:
+                        self.live = False
+                    self.message = str(exc).replace("\n", " ")
+        finally:
+            self.preview.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, help="Ghostty config to integrate on Apply")
+    parser.add_argument("--off", action="store_true", help="disable the managed effects and exit")
+    args = parser.parse_args()
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    lib = Library(base / "ghostty-shaders", args.config or ghostty_config())
+    if args.off:
+        lib.apply([])
+        print("Managed effects off. Reload Ghostty with ⌘⇧,.")
+        return
+    if sys.platform != "darwin":
+        parser.exit(1, "The preview currently requires Ghostty for macOS.\n")
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        parser.exit(1, "Open the picker in an interactive terminal.\n")
+    curses.wrapper(lambda scr: Picker(scr, lib).run())
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, curses.error) as error:
+        sys.exit(str(error))
+    except KeyboardInterrupt:
+        sys.exit(130)

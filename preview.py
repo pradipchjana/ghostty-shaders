@@ -45,11 +45,13 @@ def sample(directory):
     print(SAMPLE, flush=True)
     if not parent:
         print("Press ⌘⇧, in this window to refresh the preview.", flush=True)
+    heartbeat = directory / "alive"
+    heartbeat.touch()
     previous = None
     while config.exists():
         try:
             current = config.stat().st_mtime_ns
-            (directory / "alive").touch()
+            os.utime(heartbeat, None)
         except FileNotFoundError:
             break
         if current != previous and parent:
@@ -70,9 +72,9 @@ class Preview:
         last = tuple(stack)
         if last != self.last:
             options = ("background = #101018\ncustom-shader-animation = always\n"
-                       "window-title = Ghostty shader preview\nwindow-save-state = never\n"
+                       "title = Ghostty shader preview\nwindow-save-state = never\n"
                        "quit-after-last-window-closed = true\nconfirm-close-surface = false\n"
-                       "desktop-notifications = false\n")
+                       "app-notifications = no-config-reload\n")
             write_atomic(config, options + library.render(stack, self.directory))
             self.last = last
         alive = self.directory / "alive"
@@ -80,8 +82,10 @@ class Preview:
             return
         if time.monotonic() - self.started < 6:
             return
+        app = next((str(path) for path in (Path("/Applications/Ghostty.app"),
+                    Path.home() / "Applications/Ghostty.app") if path.is_dir()), "Ghostty")
         result = subprocess.run(
-            ["/usr/bin/open", "-gn", "-a", "Ghostty", "--args",
+            ["/usr/bin/open", "-gn", "-a", app, "--args",
              "--config-default-files=false", f"--config-file={config}",
              "-e", sys.executable, str(Path(__file__).resolve()), str(self.directory)],
             capture_output=True, text=True)

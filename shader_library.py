@@ -126,7 +126,10 @@ class Library:
         self.root.mkdir(parents=True, exist_ok=True)
         with (self.root / "apply.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            self.active_stack()
+            if self.active.exists():
+                with self.active.open(encoding="utf-8") as managed:
+                    if not managed.readline().startswith(HEADER):
+                        raise ValueError(f"Unrecognized managed config: {self.active}")
             if stack:
                 self.config.parent.mkdir(parents=True, exist_ok=True)
                 include = f'config-file = "?{self.active}"'.encode()
