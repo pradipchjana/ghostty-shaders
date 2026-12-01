@@ -1,10 +1,27 @@
 # ghostty-shaders
 
-A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background inside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes **Calm Water**, **Space**, **Matrix Rain**, and **Blue Glow**.
+A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background inside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes nine effects, each with adjustable speed.
 
 ![Calm Water draws soft teal ripples behind a sample shell session](docs/images/calm-water.png)
 
 *One frame from the inline preview of Calm Water.*
+
+## Shader gallery
+
+![Four live preview frames showing a turning glass ghost, green aurora, CRT scanlines, and a tilted black hole](docs/images/effects.png)
+
+| Shader | Effect |
+| --- | --- |
+| **Phantom Spin** (top left) | A little glass ghost turns in place. Its face slips out of sight as its scalloped hem rotates. |
+| **Polar Curtain** (top right) | Three folded curtains of green and violet light drift across the background. |
+| **Phosphor Sweep** (bottom left) | Fine scanlines and a slow green refresh band add a CRT finish. Try it as the last layer over Matrix Rain. |
+| **Event Horizon** (bottom right) | Amber streaks orbit a black hole in a tilted disk, with a second arc above its shadow. |
+
+The picker also includes **Calm Water**, **Space**, **Matrix Rain**, **Blue Glow**, and **Circuit Pulse**. Circuit Pulse draws sparse cyan-violet traces and pulses only in the terminal background, keeping text and cursor pixels clear.
+
+### Ghostty’s original rotating logo
+
+Press **b** in the picker to play Ghostty’s own website animation in the current terminal. It needs at least **100 columns × 41 rows**. Press **Esc** to return to the picker with your stack intact. You can also run `ghostty +boo` directly. For a rotating ghost that stays behind your shell while you type, choose **Phantom Spin**, this project’s stackable GLSL effect. [Upstream animation](https://github.com/ghostty-org/ghostty/discussions/7010)
 
 ## What you can do with it
 
@@ -29,7 +46,7 @@ cd ghostty-shaders
 3. With your preferred shader highlighted, press **a** to apply it. In your regular Ghostty window, press **Command + Shift + comma** to reload the configuration.
 4. To turn the effect off, press **o** in the picker and reload Ghostty again.
 
-![Terminal picker with Calm Water highlighted, the other three built-in shaders, and the keyboard controls](docs/images/shader-picker.png)
+![Terminal picker with Calm Water highlighted, the shader library, and the keyboard controls](docs/images/shader-picker.png)
 
 ## Build a preset
 
@@ -49,6 +66,7 @@ Ghostty feeds each layer’s output into the next. Use **[** or **]** to move th
 | Space | Add the highlighted shader to the stack or remove it |
 | Tab | Switch between the library and the ordered stack |
 | [ / ] | Move a stack layer earlier or later |
+| b | Play the original Ghostty logo demo. Esc returns to the picker |
 | i | Import a local `.glsl` file by path |
 | s / l | Save a named preset or load one into the stack |
 | a / o | Apply the current selection or turn managed effects off |

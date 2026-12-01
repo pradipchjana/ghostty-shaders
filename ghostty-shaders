@@ -4,6 +4,8 @@
 import argparse
 import curses
 import os
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 
@@ -85,6 +87,7 @@ class Picker:
         self.text(h - 6, 1, "↑↓ select   ←→ speed   Tab library/stack   Space add/remove")
         self.text(h - 5, 1, "[ ] reorder stack   Enter live preview   i import .glsl")
         self.text(h - 4, 1, "a apply   s save preset   l load preset   o off   q quit")
+        self.text(h - 3, 1, "b Ghostty logo demo")
         status = "Enlarge the terminal to see the preview." if self.live and not area else self.message
         self.text(h - 2, 1, status, self.accent)
         scr.refresh()
@@ -148,6 +151,34 @@ class Picker:
             if key in (curses.KEY_DOWN, curses.KEY_UP):
                 index = (index + (1 if key == curses.KEY_DOWN else -1)) % len(names)
 
+    def play_logo(self):
+        height, width = self.screen.getmaxyx()
+        if width < 100 or height < 41:
+            self.message = "Logo needs 100 columns × 41 rows. Resize or zoom out, then press b."
+            return
+        executable = shutil.which("ghostty")
+        if executable is None:
+            for base in (Path("/Applications"), Path.home() / "Applications"):
+                candidate = base / "Ghostty.app/Contents/MacOS/ghostty"
+                if os.access(candidate, os.X_OK):
+                    executable = str(candidate)
+                    break
+        if executable is None:
+            self.message = "Could not find the Ghostty executable for the logo demo."
+            return
+        self.preview.hide()
+        curses.def_prog_mode()
+        curses.endwin()
+        try:
+            result = subprocess.run([executable, "+boo"])
+            self.message = "" if result.returncode == 0 else f"Logo demo exited ({result.returncode}). Try ghostty +boo in your shell."
+        except KeyboardInterrupt:
+            self.message = ""
+        finally:
+            curses.reset_prog_mode()
+            self.screen.clearok(True)
+            self.screen.refresh()
+
     def handle(self, code):
         key = self.selected()
         if code in (curses.KEY_UP, curses.KEY_DOWN) and self.keys():
@@ -181,6 +212,8 @@ class Picker:
                 self.preview.close()
             self.live = not self.live
             self.message = ""
+        elif code == ord("b"):
+            self.play_logo()
         elif code == ord("i"):
             path = self.prompt("Import .glsl path: ")
             if path:

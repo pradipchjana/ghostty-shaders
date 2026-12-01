@@ -10,8 +10,17 @@ import tempfile
 from pathlib import Path
 
 BUILTINS = Path(__file__).resolve().parent / "shaders"
-TITLES = {"calm-water": "Calm Water", "space": "Space",
-          "matrix-rain": "Matrix Rain", "blue-glow": "Blue Glow"}
+TITLES = {
+    "calm-water": "Calm Water",
+    "space": "Space",
+    "matrix-rain": "Matrix Rain",
+    "blue-glow": "Blue Glow",
+    "phantom-spin": "Phantom Spin",
+    "polar-curtain": "Polar Curtain",
+    "phosphor-sweep": "Phosphor Sweep",
+    "event-horizon": "Event Horizon",
+    "circuit-pulse": "Circuit Pulse",
+}
 SPEED = re.compile(r"^([ \t]*#[ \t]*define[ \t]+GHOSTTY_SHADER_SPEED[ \t]+)"
                    r"(?:\d+(?:\.\d*)?|\.\d+)(?=[ \t]*(?://[^\n]*)?$)", re.M)
 HEADER = "# ghostty-shaders stack "
