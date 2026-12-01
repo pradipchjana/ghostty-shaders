@@ -1,10 +1,20 @@
 # ghostty-shaders
 
-A keyboard-driven shader picker for Ghostty on macOS. Browse calm water, drifting stars, Matrix rain, and a blue glow. Adjust animation speed, combine effects in order, or import your own GLSL.
+A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background beside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes **Calm Water**, **Space**, **Matrix Rain**, and **Blue Glow**.
+
+![Calm Water draws soft teal ripples behind a shell prompt, code, dim text, and a text selection](docs/images/calm-water.png)
+
+*One frame of the bundled Calm Water shader, rendered offscreen with the app’s preview text.*
+
+## What you can do with it
+
+- **Find a background you can read over.** Compare effects on the same prompt and code sample. Slow the animation down or set it to 0× to keep a still frame.
+- **Save a combination you like.** Give each layer its own speed, choose the order, and save the stack as a preset you can load later.
+- **Try a shader you wrote or downloaded.** Import a Ghostty-compatible GLSL file and preview it before applying it to your everyday terminal.
 
 ## Run from a clone
 
-Use Ghostty 1.3.1 or later on macOS and Python 3.9 or later with curses.
+Use Ghostty 1.3.1 or later on macOS and Python 3.9 or later with curses. The picker uses Python’s standard library.
 
 ```sh
 git clone https://github.com/pradipchjana/ghostty-shaders.git
@@ -12,9 +22,24 @@ cd ghostty-shaders
 ./ghostty-shaders
 ```
 
-Highlight **Calm Water** and press **Enter** to open the preview. Put the preview beside the picker and return keyboard focus to the picker. Browse with **↑/↓** and change the speed with **←/→**. Press **a**, then **⌘⇧,** in your regular Ghostty window to see the applied effect.
+## Try Calm Water
+
+1. Highlight **Calm Water** and press **Enter**. A second Ghostty window opens with sample text. Place it beside the picker and return keyboard focus to the picker.
+2. Press **←** twice to slow the water from **1×** to **0.5×**. Use **↑/↓** to preview the other shaders in the same window.
+3. With your preferred shader highlighted, press **a** to apply it. In your regular Ghostty window, press **Command + Shift + comma** to reload the configuration.
+4. To turn the effect off, press **o** in the picker and reload Ghostty again.
+
+![Terminal picker with Calm Water highlighted, the other three built-in shaders, and the keyboard controls](docs/images/shader-picker.png)
+
+## Build a preset
+
+For drifting stars with green rain, highlight **Space** in the library and press the **Space bar** to add it. Do the same for **Matrix Rain**, then press **Tab** to open the stack. Highlight Space and press **←** twice for **0.5×** stars while the rain stays at **1×**.
+
+Ghostty feeds each layer’s output into the next. Use **[** or **]** to move the selected layer earlier or later. Press **s** and enter a name such as `Night Rain`. Next time, press **l** (lowercase L), choose the preset, and press **a** to apply it. Reload Ghostty to see it.
 
 ## Controls
+
+**Library** actions preview, save, or apply the highlighted shader. In **Stack**, the same actions use every layer in order.
 
 | Key | Action |
 | --- | --- |
@@ -29,11 +54,9 @@ Highlight **Calm Water** and press **Enter** to open the preview. Put the previe
 | a / o | Apply the current selection or turn managed effects off |
 | q / Esc | Close the picker and its preview |
 
-In the library, preview, save, and apply use the highlighted shader. In the stack, those actions use every layer in order. For example, add Space and Matrix Rain with **Space**, press **Tab**, then slow down Space while keeping the rain at 1×. Ghostty feeds each layer’s output into the next layer.
-
 ## Bring your own shader
 
-Press **i** and enter the path to a UTF-8 `.glsl` file. The picker copies it to your library. Imports use Ghostty’s Shadertoy-style `mainImage` function. Sample `iChannel0` to include the incoming terminal image. Ghostty compiles the shader when it renders the preview. For a blank or missing effect, check Ghostty’s application logs for compiler diagnostics. [Ghostty shader reference](https://ghostty.org/docs/config/reference#custom-shader)
+Press **i**, enter the path to a UTF-8 `.glsl` file (for example, `~/Downloads/ripples.glsl`), and press **Enter**. The picker copies it to your library and selects it. Press **Enter** to open the preview, or **Space** to add it to a stack. Imports use Ghostty’s Shadertoy-style `mainImage` function. Sample `iChannel0` to include the incoming terminal image. Ghostty compiles the shader when it renders the preview. For a blank or missing effect, check Ghostty’s application logs for compiler diagnostics. [Ghostty shader reference](https://ghostty.org/docs/config/reference#custom-shader)
 
 To expose the speed control, add the following numeric definition on its own line and multiply your animation time by it.
 
@@ -55,7 +78,7 @@ Shaders without this definition use their original timing. The manager changes t
 
 On first apply, the picker appends an optional `config-file` include to your Ghostty config. Managed effects run after any existing shader settings in that file. Imports, presets, generated shaders, and the active stack live under `~/.local/share/ghostty-shaders` or `$XDG_DATA_HOME/ghostty-shaders`. For a custom Ghostty config path, start the picker with `./ghostty-shaders --config /path/to/config.ghostty`.
 
-To turn off the managed stack from another terminal, run the following command from the clone, then reload Ghostty with **⌘⇧,**.
+To turn off the managed stack from another terminal, run the following command from the clone, then reload Ghostty with **Command + Shift + comma**.
 
 ```sh
 ./ghostty-shaders --off
