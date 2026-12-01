@@ -4,7 +4,6 @@ import re
 import sys
 import tempfile
 import unittest
-import zlib
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -32,7 +31,8 @@ class InlinePreviewTest(unittest.TestCase):
                 try:
                     preview.show(lib, [(red, 1.0), (swizzle, 1.0)], preview_area(24, 92))
                     chunks = re.findall(rb"m=[01];([A-Za-z0-9+/=]+)\x1b\\", output.getvalue())
-                    image = zlib.decompress(base64.b64decode(b"".join(chunks)))
+                    self.assertNotIn(b"o=z,", output.getvalue())
+                    image = base64.b64decode(b"".join(chunks), validate=True)
                     self.assertEqual(image, b"\x00\x00\xff\xff" * WIDTH * HEIGHT)
                 finally:
                     preview.close()

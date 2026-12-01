@@ -4,7 +4,6 @@ import base64
 import secrets
 import sys
 import time
-import zlib
 
 from shader_renderer import HEIGHT, WIDTH, Renderer
 
@@ -47,9 +46,10 @@ class Preview:
         elif self.visible and now - self.previous < 0.10:
             return
         pixels = self.renderer.frame(now - self.started, now - self.previous, self.frame_number)
-        payload = base64.b64encode(zlib.compress(pixels, 1))
+        # Ghostty 1.3.1 can crash while decompressing Kitty graphics frames.
+        payload = base64.b64encode(pixels)
         row, col, rows, cols = area
-        controls = (f"a=T,f=32,o=z,s={WIDTH},v={HEIGHT},i={self.image_id},p=1,"
+        controls = (f"a=T,f=32,s={WIDTH},v={HEIGHT},i={self.image_id},p=1,"
                     f"r={rows},c={cols},C=1,q=2,").encode()
         # Preserve curses' cursor and send complete Kitty chunks in one write.
         packet = bytearray(f"\x1b7\x1b[{row + 1};{col + 1}H".encode())
