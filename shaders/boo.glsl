@@ -52,9 +52,9 @@ void mainImage(out vec4 color, in vec2 pixel) {
     float glow = exp(-7.0 * max(0.0, length(p) - 0.36));
     vec3 blue = vec3(0.23, 0.48, 1.0);
     vec3 fill = mix(iForegroundColor.rgb, vec3(0.62, 0.78, 1.0), 0.25);
-    vec3 ghost = mix(color.rgb, fill, body * background * 0.78);
-    ghost = mix(ghost, blue, outline * background * 0.92);
-    ghost = mix(ghost, iBackgroundColor.rgb, max(leftEye, rightEye) * background);
-    ghost += blue * glow * background * 0.075;
+    vec3 ghost = mix(color.rgb, fill, body * background * 0.38);
+    ghost = mix(ghost, blue, outline * background * 0.62);
+    ghost = mix(ghost, iBackgroundColor.rgb, max(leftEye, rightEye) * background * 0.55);
+    ghost += blue * glow * background * 0.035;
     color.rgb = ghost;
 }
