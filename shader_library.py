@@ -96,12 +96,14 @@ class Library:
             seen.add(key)
         return [(key, float(speed)) for key, speed in stack]
 
+    def scaled_source(self, key, speed):
+        return SPEED.sub(lambda m: m[1] + str(float(speed)), self.source(key), count=1)
+
     def render(self, stack, directory):
         stack = self.check(stack)
         lines = [HEADER + json.dumps(stack, ensure_ascii=True)]
         for key, speed in stack:
-            source = self.source(key)
-            source = SPEED.sub(lambda m: m[1] + str(float(speed)), source, count=1)
+            source = self.scaled_source(key, speed)
             digest = hashlib.sha256(source.encode()).hexdigest()
             path = directory / (digest + ".glsl")
             if any(c in str(path) for c in '\r\n"'):

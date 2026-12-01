@@ -6,9 +6,8 @@ import curses
 import os
 from pathlib import Path
 import sys
-import time
 
-from preview import Preview
+from preview import Preview, preview_area
 from shader_library import Library, SPEED, SPEEDS, ghostty_config
 
 
@@ -24,7 +23,6 @@ class Picker:
         self.offset = 0
         self.message = ""
         self.live = False
-        self.due = None
         self.preview = Preview()
         self.accent = curses.A_BOLD
         if curses.has_colors():
@@ -62,12 +60,15 @@ class Picker:
     def draw(self):
         scr = self.screen
         scr.erase()
-        h, _ = scr.getmaxyx()
+        h, w = scr.getmaxyx()
+        area = preview_area(h, w) if self.live else None
         self.text(0, 1, "Ghostty shaders", self.accent)
         self.text(2, 1, f"{self.tab}   ·   {len(self.stack)} in stack   ·   preview "
                         + ("on" if self.live else "off"))
         keys = self.keys()
-        visible = max(1, h - 11)
+        list_end = area[0] - 1 if area and area[1] == 1 else h - 7
+        list_width = area[1] - 3 if area and area[1] > 1 else w - 3
+        visible = max(1, list_end - 4)
         self.offset = max(0, min(self.offset, self.row))
         self.offset = max(self.offset, self.row - visible + 1)
         for i in range(self.offset, min(len(keys), self.offset + visible)):
@@ -77,14 +78,15 @@ class Picker:
             speed = self.speeds.get(key, 1.0)
             rate = f"{speed:g}×" if key in self.adjustable else "fixed speed"
             self.text(4 + i - self.offset, 2,
-                      f" {mark:>2}   {self.lib.title(key)}    {rate} ",
+                      f" {mark:>2}   {self.lib.title(key)}    {rate} "[:list_width],
                       curses.A_REVERSE if i == self.row else 0)
         if not keys:
-            self.text(4, 2, "Stack is empty. Press Tab and add a shader with Space.")
+            self.text(4, 2, "Empty stack. Tab to add."[:list_width])
         self.text(h - 6, 1, "↑↓ select   ←→ speed   Tab library/stack   Space add/remove")
         self.text(h - 5, 1, "[ ] reorder stack   Enter live preview   i import .glsl")
         self.text(h - 4, 1, "a apply   s save preset   l load preset   o off   q quit")
-        self.text(h - 2, 1, self.message, self.accent)
+        status = "Enlarge the terminal to see the preview." if self.live and not area else self.message
+        self.text(h - 2, 1, status, self.accent)
         scr.refresh()
 
     def prompt(self, label):
@@ -122,6 +124,7 @@ class Picker:
         if not names:
             self.message = "No saved presets yet. Press s to save one."
             return
+        self.preview.hide()
         index = 0
         while True:
             self.screen.erase()
@@ -176,9 +179,8 @@ class Picker:
         elif code in (10, 13, curses.KEY_ENTER):
             if self.live:
                 self.preview.close()
-                self.preview = Preview()
             self.live = not self.live
-            self.message = "Preview follows selection. Place the windows side by side." if self.live else ""
+            self.message = ""
         elif code == ord("i"):
             path = self.prompt("Import .glsl path: ")
             if path:
@@ -203,8 +205,6 @@ class Picker:
             self.message = ("Applied. " if target else "Effects off. ") + "Reload Ghostty with ⌘⇧,."
         else:
             return
-        if self.live:
-            self.due = time.monotonic() + 0.12
 
     def run(self):
         self.screen.keypad(True)
@@ -213,19 +213,22 @@ class Picker:
         try:
             while True:
                 self.draw()
+                if self.live:
+                    try:
+                        self.preview.show(self.lib, self.target(), preview_area(*self.screen.getmaxyx()))
+                    except (ValueError, OSError) as exc:
+                        self.preview.close()
+                        self.live = False
+                        self.message = "Preview: " + " ".join(str(exc).splitlines())
+                        continue
                 key = self.screen.getch()
                 if key in (ord("q"), 27):
                     return
-                try:
-                    if key != -1:
+                if key != -1:
+                    try:
                         self.handle(key)
-                    if self.live and self.due is not None and time.monotonic() >= self.due:
-                        self.due = None
-                        self.preview.show(self.lib, self.target())
-                except (ValueError, OSError) as exc:
-                    if self.live and self.due is None and key == -1:
-                        self.live = False
-                    self.message = str(exc).replace("\n", " ")
+                    except (ValueError, OSError) as exc:
+                        self.message = " ".join(str(exc).splitlines())
         finally:
             self.preview.close()
 

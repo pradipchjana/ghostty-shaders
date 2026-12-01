@@ -1,101 +1,81 @@
-"""A private Ghostty instance showing the current selection."""
+"""Display live GLSL frames in the picker's terminal using Kitty graphics."""
 
-import os
-from pathlib import Path
-import signal
-import subprocess
+import base64
+import secrets
 import sys
-import tempfile
 import time
+import zlib
 
-from shader_library import write_atomic
-
-SAMPLE = """\033[1;36mGhostty shader preview\033[0m
-
-  \033[32m❯\033[0m git status --short
-   \033[33mM\033[0m shaders/calm-water.glsl
-
-  \033[35mdef\033[0m reflect(light, water):
-      \033[35mreturn\033[0m light * water
-
-  \033[90mDim text\033[0m    Regular text    \033[1mBold text\033[0m    \033[7m Selection \033[0m
-
-Return to the picker to browse and adjust the effect.
-"""
+from shader_renderer import HEIGHT, WIDTH, Renderer
 
 
-def ghostty_parent():
-    pid = os.getppid()
-    while pid > 1:
-        row = subprocess.run(["/bin/ps", "-p", str(pid), "-o", "ppid=,comm="],
-                             capture_output=True, text=True).stdout.strip().split(None, 1)
-        if len(row) != 2:
-            break
-        if Path(row[1]).name.lower() == "ghostty":
-            return pid
-        pid = int(row[0])
+def preview_area(height, width):
+    """Return the zero-based row, column, row count, and column count."""
+    bottom = height - 7  # keep the keyboard shortcuts and status visible
+    if width >= 76:
+        row, col = 3, max(30, width // 3)
+    else:
+        row, col = max(6, (bottom + 4) // 2), 1
+    if bottom - row >= 3 and width - col >= 18:
+        return row, col, bottom - row, width - col - 1
     return None
-
-
-def sample(directory):
-    config = directory / "preview.ghostty"
-    if not config.is_file():
-        return
-    parent = ghostty_parent()
-    print(SAMPLE, flush=True)
-    if not parent:
-        print("Press ⌘⇧, in this window to refresh the preview.", flush=True)
-    heartbeat = directory / "alive"
-    heartbeat.touch()
-    previous = None
-    while config.exists():
-        try:
-            current = config.stat().st_mtime_ns
-            os.utime(heartbeat, None)
-        except FileNotFoundError:
-            break
-        if current != previous and parent:
-            os.kill(parent, signal.SIGUSR2)
-        previous = current
-        time.sleep(0.25)
 
 
 class Preview:
     def __init__(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="ghostty-shaders-")
-        self.directory = Path(self.temp.name)
-        self.started = 0.0
+        self.renderer = None
+        self.image_id = secrets.randbelow(2**32 - 1) + 1
+        self.visible = False
         self.last = None
+        self.started = self.previous = 0.0
+        self.frame_number = 0
 
-    def show(self, library, stack):
-        config = self.directory / "preview.ghostty"
-        last = tuple(stack)
-        if last != self.last:
-            options = ("background = #101018\ncustom-shader-animation = always\n"
-                       "title = Ghostty shader preview\nwindow-save-state = never\n"
-                       "quit-after-last-window-closed = true\nconfirm-close-surface = false\n"
-                       "app-notifications = no-config-reload\n")
-            write_atomic(config, options + library.render(stack, self.directory))
-            self.last = last
-        alive = self.directory / "alive"
-        if alive.exists() and time.time() - alive.stat().st_mtime < 2.0:
+    def show(self, library, stack, area):
+        if not area:
+            self.hide()
             return
-        if time.monotonic() - self.started < 6:
+        if self.renderer is None:
+            self.renderer = Renderer()
+        key = tuple(stack)
+        now = time.monotonic()
+        if key != self.last:
+            layers = [(library.title(name), library.scaled_source(name, speed)) for name, speed in stack]
+            self.renderer.configure(layers)
+            self.last = key
+            self.started = self.previous = now
+            self.frame_number = 0
+        elif self.visible and now - self.previous < 0.10:
             return
-        app = next((str(path) for path in (Path("/Applications/Ghostty.app"),
-                    Path.home() / "Applications/Ghostty.app") if path.is_dir()), "Ghostty")
-        result = subprocess.run(
-            ["/usr/bin/open", "-gn", "-a", app, "--args",
-             "--config-default-files=false", f"--config-file={config}",
-             "-e", sys.executable, str(Path(__file__).resolve()), str(self.directory)],
-            capture_output=True, text=True)
-        if result.returncode:
-            raise ValueError(result.stderr.strip() or "Ghostty could not open the preview.")
-        self.started = time.monotonic()
+        pixels = self.renderer.frame(now - self.started, now - self.previous, self.frame_number)
+        payload = base64.b64encode(zlib.compress(pixels, 1))
+        row, col, rows, cols = area
+        controls = (f"a=T,f=32,o=z,s={WIDTH},v={HEIGHT},i={self.image_id},p=1,"
+                    f"r={rows},c={cols},C=1,q=2,").encode()
+        # Preserve curses' cursor and send complete Kitty chunks in one write.
+        packet = bytearray(f"\x1b7\x1b[{row + 1};{col + 1}H".encode())
+        for pos in range(0, len(payload), 4096):
+            more = int(pos + 4096 < len(payload))
+            packet.extend(b"\x1b_G" + controls + f"m={more};".encode()
+                          + payload[pos:pos + 4096] + b"\x1b\\")
+            controls = b""
+        packet.extend(b"\x1b8")
+        sys.stdout.buffer.write(packet)
+        sys.stdout.buffer.flush()
+        self.visible = True
+        self.previous = now
+        self.frame_number += 1
+
+    def hide(self):
+        if self.visible:
+            sys.stdout.buffer.write(f"\x1b_Ga=d,d=I,i={self.image_id},q=2;\x1b\\".encode())
+            sys.stdout.buffer.flush()
+            self.visible = False
 
     def close(self):
-        self.temp.cleanup()
-
-
-if __name__ == "__main__":
-    sample(Path(sys.argv[1]))
+        try:
+            self.hide()
+        finally:
+            if self.renderer is not None:
+                self.renderer.close()
+                self.renderer = None
+            self.last = None

@@ -1,20 +1,20 @@
 # ghostty-shaders
 
-A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background beside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes **Calm Water**, **Space**, **Matrix Rain**, and **Blue Glow**.
+A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background inside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes **Calm Water**, **Space**, **Matrix Rain**, and **Blue Glow**.
 
-![Calm Water draws soft teal ripples behind a shell prompt, code, dim text, and a text selection](docs/images/calm-water.png)
+![Calm Water draws soft teal ripples behind a sample shell session](docs/images/calm-water.png)
 
-*One frame of the bundled Calm Water shader, rendered offscreen with the app’s preview text.*
+*One frame from the inline preview of Calm Water.*
 
 ## What you can do with it
 
-- **Find a background you can read over.** Compare effects on the same prompt and code sample. Slow the animation down or set it to 0× to keep a still frame.
+- **Find a background you can read over.** Compare effects on the same shell output. Slow the animation down or set it to 0× to keep a still frame.
 - **Save a combination you like.** Give each layer its own speed, choose the order, and save the stack as a preset you can load later.
 - **Try a shader you wrote or downloaded.** Import a Ghostty-compatible GLSL file and preview it before applying it to your everyday terminal.
 
 ## Run from a clone
 
-Use Ghostty 1.3.1 or later on macOS and Python 3.9 or later with curses. The picker uses Python’s standard library.
+Run the picker directly inside Ghostty 1.3.1 or later on macOS, with Python 3.9 or later and curses. The picker uses Python’s standard library.
 
 ```sh
 git clone https://github.com/pradipchjana/ghostty-shaders.git
@@ -24,7 +24,7 @@ cd ghostty-shaders
 
 ## Try Calm Water
 
-1. Highlight **Calm Water** and press **Enter**. A second Ghostty window opens with sample text. Place it beside the picker and return keyboard focus to the picker.
+1. Highlight **Calm Water** and press **Enter**. The live preview appears to the right of the list, or underneath it in a narrow terminal. Keep using the arrow keys in the same window.
 2. Press **←** twice to slow the water from **1×** to **0.5×**. Use **↑/↓** to preview the other shaders in the same window.
 3. With your preferred shader highlighted, press **a** to apply it. In your regular Ghostty window, press **Command + Shift + comma** to reload the configuration.
 4. To turn the effect off, press **o** in the picker and reload Ghostty again.
@@ -56,7 +56,7 @@ Ghostty feeds each layer’s output into the next. Use **[** or **]** to move th
 
 ## Bring your own shader
 
-Press **i**, enter the path to a UTF-8 `.glsl` file (for example, `~/Downloads/ripples.glsl`), and press **Enter**. The picker copies it to your library and selects it. Press **Enter** to open the preview, or **Space** to add it to a stack. Imports use Ghostty’s Shadertoy-style `mainImage` function. Sample `iChannel0` to include the incoming terminal image. Ghostty compiles the shader when it renders the preview. For a blank or missing effect, check Ghostty’s application logs for compiler diagnostics. [Ghostty shader reference](https://ghostty.org/docs/config/reference#custom-shader)
+Press **i**, enter the path to a UTF-8 `.glsl` file (for example, `~/Downloads/ripples.glsl`), and press **Enter**. The picker copies it to your library and selects it. Press **Enter** to open the preview, or **Space** to add it to a stack. Imports use Ghostty’s Shadertoy-style `mainImage` function. Sample `iChannel0` to include the incoming terminal image. The inline preview uses macOS OpenGL 4.1 and Ghostty’s Kitty graphics support to display the effect on sample text. It uses a fixed sample theme and cursor state. Preview compiler errors appear in the picker. When you apply a shader, Ghostty renders it with Metal and your actual terminal theme. Shaders using newer GLSL features can render differently or require testing directly in Ghostty. [Ghostty shader reference](https://ghostty.org/docs/config/reference#custom-shader)
 
 To expose the speed control, add the following numeric definition on its own line and multiply your animation time by it.
 
