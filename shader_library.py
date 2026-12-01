@@ -20,6 +20,7 @@ TITLES = {
     "phosphor-sweep": "Phosphor Sweep",
     "event-horizon": "Event Horizon",
     "circuit-pulse": "Circuit Pulse",
+    "boo": "Boo",
 }
 SPEED = re.compile(r"^([ \t]*#[ \t]*define[ \t]+GHOSTTY_SHADER_SPEED[ \t]+)"
                    r"(?:\d+(?:\.\d*)?|\.\d+)(?=[ \t]*(?://[^\n]*)?$)", re.M)

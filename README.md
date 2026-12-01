@@ -1,6 +1,6 @@
 # ghostty-shaders
 
-A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background inside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes nine effects, each with adjustable speed.
+A keyboard-driven shader picker for Ghostty on macOS. Preview an animated background inside your terminal, adjust its speed, and apply it when you like how your text looks. The library includes ten effects, each with adjustable speed.
 
 ![Calm Water draws soft teal ripples behind a sample shell session](docs/images/calm-water.png)
 
@@ -17,7 +17,7 @@ A keyboard-driven shader picker for Ghostty on macOS. Preview an animated backgr
 | **Phosphor Sweep** (bottom left) | Fine scanlines and a slow green refresh band add a CRT finish. Try it as the last layer over Matrix Rain. |
 | **Event Horizon** (bottom right) | Amber streaks orbit a black hole in a tilted disk, with a second arc above its shadow. |
 
-The picker also includes **Calm Water**, **Space**, **Matrix Rain**, **Blue Glow**, and **Circuit Pulse**. Circuit Pulse draws sparse cyan-violet traces and pulses only in the terminal background, keeping text and cursor pixels clear.
+The picker also includes **Calm Water**, **Space**, **Matrix Rain**, **Blue Glow**, **Circuit Pulse**, and **Boo**, a shader-native glowing ghost that wanders between pseudo-random points over the terminal background.
 
 ### Ghostty’s original rotating logo
 
