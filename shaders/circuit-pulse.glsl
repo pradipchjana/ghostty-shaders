@@ -9,7 +9,8 @@ void mainImage(out vec4 color, in vec2 pixel) {
     color = texture(iChannel0, uv);
 
     float t = iTime * GHOSTTY_SHADER_SPEED;
-    vec2 grid = uv * vec2(iResolution.x / iResolution.y * 18.0, 18.0);
+    vec2 effectUv = vec2(uv.x, 1.0 - uv.y);
+    vec2 grid = effectUv * vec2(iResolution.x / iResolution.y * 18.0, 18.0);
     vec2 cell = floor(grid);
     vec2 within = fract(grid);
 

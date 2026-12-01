@@ -15,6 +15,30 @@ from shader_renderer import HEIGHT, WIDTH, Renderer
 
 @unittest.skipUnless(sys.platform == "darwin", "uses the macOS OpenGL framework")
 class InlinePreviewTest(unittest.TestCase):
+    def test_preview_matches_ghostty_coordinate_origin_and_texture_orientation(self):
+        renderer = Renderer()
+        try:
+            renderer.configure([("passthrough", """
+                void mainImage(out vec4 color, in vec2 pixel) {
+                    color = texture(iChannel0, pixel / iResolution.xy);
+                }
+            """)])
+            self.assertEqual(renderer.frame(0.0, 0.0, 0), renderer.sample)
+
+            renderer.configure([("vertical coordinate", """
+                void mainImage(out vec4 color, in vec2 pixel) {
+                    float y = pixel.y / iResolution.y;
+                    color = vec4(y, y, y, 1.0);
+                }
+            """)])
+            image = renderer.frame(0.0, 0.0, 0)
+            x = WIDTH // 2
+            top = image[x * 4]
+            bottom = image[((HEIGHT - 1) * WIDTH + x) * 4]
+            self.assertLess(top, bottom)
+        finally:
+            renderer.close()
+
     def test_import_stack_and_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
             lib = Library(Path(tmp) / "data", Path(tmp) / "config")

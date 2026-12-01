@@ -21,6 +21,7 @@ void mainImage(out vec4 color, in vec2 pixel) {
     vec2 uv = pixel / iResolution.xy;
     color = texture(iChannel0, uv);
 
+    vec2 effectPixel = vec2(pixel.x, iResolution.y - pixel.y);
     float t = iTime * GHOSTTY_SHADER_SPEED;
     float size = min(iResolution.x * 0.09, iResolution.y * 0.20);
     float margin = size * 0.68;
@@ -35,7 +36,7 @@ void mainImage(out vec4 color, in vec2 pixel) {
     vec2 center = mix(booWaypoint(segment, lower, upper),
                       booWaypoint(segment + 1.0, lower, upper), progress);
 
-    vec2 p = (pixel - center) / size;
+    vec2 p = (effectPixel - center) / size;
     p.y += 0.035 * sin(t * 3.0);
     float shape = ghostDistance(p);
     float aa = max(fwidth(shape), 0.0015);

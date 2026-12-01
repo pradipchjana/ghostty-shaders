@@ -6,7 +6,7 @@ float rainHash(vec2 p) {
 
 void mainImage(out vec4 color, in vec2 pixel) {
     color = texture(iChannel0, pixel / iResolution.xy);
-    vec2 grid = vec2(pixel.x, iResolution.y - pixel.y) / vec2(14.0, 20.0);
+    vec2 grid = pixel / vec2(14.0, 20.0);
     vec2 cell = floor(grid);
     float seed = rainHash(vec2(cell.x, 3.0));
     float t = iTime * GHOSTTY_SHADER_SPEED;

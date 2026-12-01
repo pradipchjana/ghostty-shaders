@@ -29,10 +29,13 @@ uniform vec4 iCurrentCursorColor, iPreviousCursorColor;
 #define CURSORSTYLE_UNDERLINE 3
 #define CURSORSTYLE_LOCK 4
 #define texture2D texture
+#define texture(sampler, uv) texture(sampler, vec2((uv).x, 1.0 - (uv).y))
 out vec4 previewColor;
 #line 1
 """
-MAIN = "\nvoid main() { mainImage(previewColor, gl_FragCoord.xy); }\n"
+# Match Ghostty's top-left shader coordinates in the bottom-left OpenGL preview.
+MAIN = ("\nvoid main() { mainImage(previewColor, "
+        "vec2(gl_FragCoord.x, iResolution.y - gl_FragCoord.y)); }\n")
 UINT, INT, FLOAT, PTR = ct.c_uint, ct.c_int, ct.c_float, ct.c_void_p
 STRING, DOUBLE = ct.c_char_p, ct.c_double
 TEXTURE, FRAMEBUFFER, COLOR_ATTACHMENT = 0x0DE1, 0x8D40, 0x8CE0

@@ -4,7 +4,8 @@
 void mainImage(out vec4 color, in vec2 pixel) {
     vec2 uv = pixel / iResolution.xy;
     color = texture(iChannel0, uv);
-    vec2 p = pixel / iResolution.y;
+    vec2 effectPixel = vec2(pixel.x, iResolution.y - pixel.y);
+    vec2 p = effectPixel / iResolution.y;
     float t = iTime * GHOSTTY_SHADER_SPEED * 0.25;
     // Two gently warped wave fronts form moving bands of reflected light.
     float swell = sin(p.x * 5.0 + p.y * 3.0 + t);

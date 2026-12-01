@@ -5,7 +5,8 @@ void mainImage(out vec4 color, in vec2 pixel) {
     color = texture(iChannel0, pixel / iResolution.xy);
     float t = iTime * GHOSTTY_SHADER_SPEED;
     float size = min(iResolution.x, iResolution.y) * 0.24;
-    vec2 p = (pixel - iResolution.xy * vec2(0.72, 0.50)) / size;
+    vec2 effectPixel = vec2(pixel.x, iResolution.y - pixel.y);
+    vec2 p = (effectPixel - iResolution.xy * vec2(0.72, 0.50)) / size;
     p.y -= 0.065 * sin(t * 0.75);
     if (abs(p.x) > 0.86 || abs(p.y) > 1.05) return;
 

@@ -7,7 +7,8 @@ float starHash(vec2 p) {
 void mainImage(out vec4 color, in vec2 pixel) {
     color = texture(iChannel0, pixel / iResolution.xy);
     float t = iTime * GHOSTTY_SHADER_SPEED;
-    vec2 p = pixel / iResolution.y;
+    vec2 effectPixel = vec2(pixel.x, iResolution.y - pixel.y);
+    vec2 p = effectPixel / iResolution.y;
     vec2 grid = (p + vec2(0.006, 0.001) * t) * 32.0;
     vec2 cell = floor(grid);
     float seed = starHash(cell);

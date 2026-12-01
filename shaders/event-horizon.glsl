@@ -3,7 +3,8 @@
 void mainImage(out vec4 color, in vec2 pixel) {
     color = texture(iChannel0, pixel / iResolution.xy);
     float t = iTime * GHOSTTY_SHADER_SPEED;
-    vec2 p = (pixel - iResolution.xy * vec2(0.68, 0.5)) / (0.15 * min(iResolution.x, iResolution.y));
+    vec2 effectPixel = vec2(pixel.x, iResolution.y - pixel.y);
+    vec2 p = (effectPixel - iResolution.xy * vec2(0.68, 0.5)) / (0.15 * min(iResolution.x, iResolution.y));
     p = mat2(0.97, -0.243, 0.243, 0.97) * p;
     float r = length(p);
     // The far side of the tilted disk appears as an arc above the shadow.
