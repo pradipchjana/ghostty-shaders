@@ -267,7 +267,43 @@ class Picker:
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    guide = """Keyboard-driven shader picker for Ghostty on macOS.
+
+Browse animated GLSL effects and preview them in the current terminal. You can
+adjust animation speed, combine shaders into an ordered stack, save presets,
+and import your own .glsl files. Requires Ghostty 1.3.1+ and Python 3.9+.
+
+Start the picker from inside Ghostty:
+  ghostty-shaders
+
+In the picker, highlight an effect and press Enter to preview it. Press a to
+apply it, then reload Ghostty with Command+Shift+comma. Press o to turn managed
+effects off. The picker adds an optional config-file include to your Ghostty
+config so it can update the managed stack without replacing your other settings.
+
+Controls
+  Up/Down       Browse shaders or stack layers
+  Left/Right    Change the selected shader speed (0x to 4x)
+  Enter         Toggle the live preview
+  Space         Add/remove a shader from the stack
+  Tab           Switch between the shader library and stack
+  [ / ]         Move the selected stack layer earlier/later
+  i             Import a .glsl file by entering its path
+  s / l         Save a preset / load a preset
+  a / o         Apply selection / turn managed effects off
+  b             Play Ghostty's original logo animation. Esc returns here.
+  q / Esc       Quit the picker
+
+Imported shaders can expose the speed control with a numeric definition and
+use of GHOSTTY_SHADER_SPEED, for example:
+  #define GHOSTTY_SHADER_SPEED 1.0
+  float t = iTime * GHOSTTY_SHADER_SPEED;
+
+More details: https://github.com/pradipchjana/ghostty-shaders#readme"""
+    parser = argparse.ArgumentParser(
+        description=guide,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--config", type=Path, help="Ghostty config to integrate on Apply")
     parser.add_argument("--off", action="store_true", help="disable the managed effects and exit")
     args = parser.parse_args()

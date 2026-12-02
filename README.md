@@ -39,6 +39,8 @@ cd ghostty-shaders
 ./ghostty-shaders
 ```
 
+Run `ghostty-shaders --help` for the in-terminal controls, shader speed convention, and configuration tips.
+
 ## Install with Homebrew
 
 On macOS, install the picker from the project’s Homebrew tap:
