@@ -39,6 +39,16 @@ cd ghostty-shaders
 ./ghostty-shaders
 ```
 
+## Install with Homebrew
+
+On macOS, install the picker from the project’s Homebrew tap:
+
+```sh
+brew install pradipchjana/ghostty-shaders/ghostty-shaders
+```
+
+Install [Ghostty](https://ghostty.org/) separately, then run `ghostty-shaders` from inside a Ghostty terminal. Homebrew installs the Python runtime and the picker’s bundled shaders. The picker is currently supported on macOS.
+
 ## Try Calm Water
 
 1. Highlight **Calm Water** and press **Enter**. The live preview appears to the right of the list, or underneath it in a narrow terminal. Keep using the arrow keys in the same window.
